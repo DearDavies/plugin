@@ -167,10 +167,6 @@ function app() {
 
     getSegmentsFromContentScript(false);
 
-    if (!Config.configSyncListeners.includes(contentConfigUpdateListener)) {
-        Config.configSyncListeners.push(contentConfigUpdateListener);
-    }
-
     setupComPort();
 
     // For loading video info from the page
@@ -329,17 +325,6 @@ function app() {
         return new Promise((resolve) => sendTabMessage(data, (response) => resolve(response)));
     }
 
-    // TODO: the method is never triggered. Because the listener is not listening changes of child properties.
-    function contentConfigUpdateListener(changes: StorageChangesObject) {
-        for (const key in changes) {
-            switch (key) {
-                case "unsubmittedSegments":
-                    updateUnsubmittedSegments();
-                    break;
-            }
-        }
-    }
-
     function setupComPort(): void {
         port = chrome.runtime.connect({ name: "popup" });
         port.onDisconnect.addListener(() => setupComPort());
@@ -370,27 +355,34 @@ function app() {
 
     return (
         <div id="sponsorblockPopup" className="sponsorBlockPageBody sb-preload">
-            <button
-                title={chrome.i18n.getMessage("closePopup")}
-                className={"sbCloseButton" + (isEmbed ? "" : " hidden")}
-                onClick={() => sendTabMessage({ message: "closePopup" })}
-            >
-                <img src="icons/close.png" width="15" height="15" alt="Close icon" />
-            </button>
-
-            {!Config.config.cleanPopup && (
-                <header className={"sbPopupLogo"}>
-                    <div className="sbPopupBrand">
-                        <img
-                            src="icons/IconSponsorBlocker.svg"
-                            alt="SponsorBlock"
-                            width="26"
-                            height="26"
-                            id="sponsorBlockPopupLogo"
-                        />
-                        <p className="u-mZ">{chrome.i18n.getMessage("fullName")}</p>
-                    </div>
-                    <span className="sbPopupVersion">v{chrome.runtime.getManifest().version}</span>
+            {(isEmbed || !Config.config.cleanPopup) && (
+                <header className="sbPopupLogo">
+                    {!Config.config.cleanPopup && (
+                        <>
+                            <div className="sbPopupBrand">
+                                <img
+                                    src="icons/IconSponsorBlocker.svg"
+                                    alt="SponsorBlock"
+                                    width="26"
+                                    height="26"
+                                    id="sponsorBlockPopupLogo"
+                                />
+                                <p className="u-mZ">{chrome.i18n.getMessage("fullName")}</p>
+                            </div>
+                            <span className="sbPopupVersion">v{chrome.runtime.getManifest().version}</span>
+                        </>
+                    )}
+                    {isEmbed && (
+                        <button
+                            type="button"
+                            title={chrome.i18n.getMessage("closePopup")}
+                            aria-label={chrome.i18n.getMessage("closePopup")}
+                            className="sbCloseButton"
+                            onClick={() => sendTabMessage({ message: "closePopup" })}
+                        >
+                            <img src="icons/close.png" width="15" height="15" alt="" />
+                        </button>
+                    )}
                 </header>
             )}
 
@@ -440,7 +432,6 @@ function app() {
                         <SubmitBox
                             ref={submitBoxRef}
                             sendTabMessage={sendTabMessage}
-                            sendTabMessageAsync={sendTabMessageAsync}
                         />
                     )}
 
