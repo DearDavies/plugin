@@ -602,14 +602,14 @@ test("removes individual channels and clears the whitelist", async ({
     await expect(manager).toContainText("Mock Channel B");
 
     extensionPage.once("dialog", (dialog) => dialog.accept());
-    await manager.getByRole("row").filter({ hasText: "Mock Channel A" }).locator(".option-button").click();
+    await manager.locator(".whitelist-card").filter({ hasText: "Mock Channel A" }).locator(".whitelist-card-remove").click();
     await expect
         .poll(() => readSyncStorage<Array<{ id: string }>>(extensionServiceWorker, "whitelistedChannels"))
         .toEqual([{ id: "1002", name: "Mock Channel B" }]);
     await expect(manager).not.toContainText("Mock Channel A");
 
     extensionPage.once("dialog", (dialog) => dialog.accept());
-    await manager.locator(":scope > .option-button").click();
+    await manager.locator(".whitelist-toolbar .option-button").click();
     await expectSyncStorage(extensionServiceWorker, "whitelistedChannels", []);
     await expect(manager).not.toContainText("Mock Channel B");
 });
